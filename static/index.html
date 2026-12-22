@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GymBB PC — Progress &amp; Evolution</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #0D0F11;
+    color: #E8EAED;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .app-shell {
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 270px 1fr;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: #121519;
+    border-right: 1px solid #22262C;
+    padding: 18px 14px;
+    display: flex; flex-direction: column; gap: 12px;
+    overflow: hidden;
+  }
+  .brand {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+  .brand-title span { color: #A8D8A8; }
+  .db-badge {
+    font-size: 11px; font-weight: 600;
+    background: #1A241E; color: #A8D8A8;
+    border: 1px solid #2B4232;
+    padding: 3px 8px; border-radius: 99px;
+  }
+  .db-badge.empty {
+    background: #231D16; color: #F59E0B; border-color: #4A371E;
+  }
+
+  .search-input {
+    width: 100%;
+    background: #171A1F;
+    border: 1px solid #252932;
+    color: #E8EAED;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+    outline: none;
+  }
+  .search-input:focus { border-color: #A8D8A8; }
+
+  .group-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+  .g-pill {
+    font-size: 11.5px; font-weight: 600;
+    padding: 4px 9px; border-radius: 7px;
+    background: #1A1D22; color: #8E95A2;
+    border: 1px solid #262A32; cursor: pointer;
+  }
+  .g-pill.active { background: #A8D8A8; color: #0D0F11; border-color: #A8D8A8; }
+
+  .ex-list-lbl {
+    font-size: 10.5px; font-weight: 700; color: #555A64;
+    text-transform: uppercase; letter-spacing: 0.7px;
+  }
+  .ex-list {
+    display: flex; flex-direction: column; gap: 4px;
+    flex: 1; overflow-y: auto; padding-right: 2px;
+  }
+  .ex-list::-webkit-scrollbar { width: 5px; }
+  .ex-list::-webkit-scrollbar-thumb { background: #262A32; border-radius: 99px; }
+
+  .ex-item {
+    padding: 9px 11px; border-radius: 9px;
+    cursor: pointer; border: 1px solid transparent;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .ex-item:hover { background: #181B20; }
+  .ex-item.active { background: #1A2026; border-color: #2E3640; }
+  .ex-item-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 600; color: #E8EAED;
+  }
+  .ex-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ex-delta { font-size: 11px; font-weight: 700; color: #A8D8A8; white-space: nowrap; }
+  .ex-delta.down { color: #F87171; }
+  .ex-delta.flat { color: #8E95A2; }
+  .ex-sub { font-size: 11px; color: #6B7280; }
+
+  .sync-box {
+    background: #171A1F; border: 1px dashed #2E343D;
+    border-radius: 10px; padding: 10px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .sync-box.drag-over { border-color: #A8D8A8; background: #16221A; }
+  .sync-title { font-size: 11.5px; font-weight: 700; color: #E8EAED; }
+  .sync-sub { font-size: 11px; color: #8E95A2; line-height: 1.35; }
+  .sync-btns { display: flex; gap: 6px; }
+  .btn-sm {
+    flex: 1; padding: 6px 8px; border-radius: 7px;
+    border: 1px solid #2A2F38; background: #20242B; color: #E8EAED;
+    font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .btn-sm:hover { background: #2A2F38; }
+  .btn-sm.accent { background: #A8D8A8; color: #0D0F11; border-color: #A8D8A8; }
+  .btn-sm.accent:hover { opacity: 0.92; }
+
+  /* Main content */
+  .main {
+    padding: 22px 26px;
+    display: flex; flex-direction: column; gap: 16px;
+    overflow-y: auto;
+  }
+  .main::-webkit-scrollbar { width: 6px; }
+  .main::-webkit-scrollbar-thumb { background: #262A32; border-radius: 99px; }
+
+  .top-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .ex-heading { font-size: 24px; font-weight: 800; letter-spacing: -0.4px; }
+  .ex-meta { font-size: 12.5px; color: #8E95A2; margin-top: 3px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .seg-group {
+    display: flex; background: #14171B; border: 1px solid #242830;
+    border-radius: 9px; padding: 3px; gap: 2px;
+  }
+  .seg-btn {
+    border: none; background: transparent; color: #8E95A2;
+    font-size: 12px; font-weight: 600; padding: 6px 11px;
+    border-radius: 7px; cursor: pointer; font-family: inherit;
+  }
+  .seg-btn.active { background: #A8D8A8; color: #0D0F11; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    gap: 12px;
+  }
+  .card {
+    background: #14171B; border: 1px solid #22262C;
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .card.highlight {
+    background: linear-gradient(135deg, #16221A 0%, #14171B 100%);
+    border-color: #2C4A35;
+  }
+  .card-lbl {
+    font-size: 11px; font-weight: 700; color: #6B7280;
+    text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px;
+  }
+  .compare-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .val-big { font-size: 25px; font-weight: 800; color: #E8EAED; }
+  .badge-up {
+    font-size: 12px; font-weight: 700;
+    background: #1C3523; color: #A8D8A8;
+    padding: 2px 8px; border-radius: 99px;
+  }
+  .badge-up.down { background: #351C1C; color: #F87171; }
+  .badge-up.flat { background: #1E2228; color: #9CA3AF; }
+  .card-sub { font-size: 12px; color: #8E95A2; margin-top: 4px; }
+
+  .chart-card {
+    background: #14171B; border: 1px solid #22262C;
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .chart-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .chart-title { font-size: 14px; font-weight: 700; }
+  .chart-legend { font-size: 12px; color: #8E95A2; }
+  .chart-legend span { color: #A8D8A8; font-weight: 700; }
+  svg.chart { width: 100%; height: 215px; display: block; }
+
+  .table-card {
+    background: #14171B; border: 1px solid #22262C;
+    border-radius: 12px; padding: 14px 16px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    text-align: left; color: #6B7280; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 0 8px 10px; border-bottom: 1px solid #22262C;
+  }
+  td { padding: 9px 8px; border-bottom: 1px solid #1C2026; color: #D1D5DB; }
+  tr:last-child td { border-bottom: none; }
+  .sets-pill {
+    font-family: Consolas, monospace; font-size: 11.5px;
+    background: #1B1F25; padding: 3px 8px; border-radius: 6px; color: #A8D8A8;
+  }
+
+  /* Empty state */
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; gap: 14px; padding: 40px;
+  }
+  .empty-card {
+    max-width: 460px; background: #14171B; border: 1px solid #22262C;
+    border-radius: 16px; padding: 28px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .empty-card h2 { font-size: 20px; font-weight: 800; }
+  .empty-card p { font-size: 13px; color: #8E95A2; line-height: 1.5; }
+  .empty-actions { display: flex; gap: 10px; margin-top: 6px; }
+
+  .toast {
+    position: fixed; bottom: 16px; right: 16px;
+    background: #1A241E; color: #A8D8A8; border: 1px solid #2B4232;
+    padding: 8px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+    display: none; z-index: 99;
+  }
+  .toast.err { background: #2D1818; color: #F87171; border-color: #5A2828; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-title">Gym<span>BB</span> PC</div>
+      <div class="db-badge empty" id="dbBadge">No DB</div>
+    </div>
+
+    <input class="search-input" id="searchBox" type="text" placeholder="Search exercise..." oninput="renderSidebar()">
+
+    <div class="group-pills" id="groupPills">
+      <div class="g-pill active" onclick="filterGroup('all', this)">All</div>
+    </div>
+
+    <div class="ex-list-lbl">Exercises</div>
+    <div class="ex-list" id="exList"></div>
+
+    <div class="sync-box" id="dropZone">
+      <div class="sync-title">Sync gymbb_backup.db</div>
+      <div class="sync-sub">Drag &amp; drop <code>gymbb_backup.db</code> here, load from disk, or pull from Q5 via USB/ADB.</div>
+      <div class="sync-btns">
+        <button class="btn-sm accent" onclick="pickDb()">Load .db</button>
+        <button class="btn-sm" onclick="pullAdb()">Pull Q5</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main" id="mainArea"></div>
+</div>
+
+<input type="file" id="fileInput" accept=".db,.sqlite" style="display:none" onchange="uploadSelectedFile(this.files[0])">
+<div class="toast" id="toast"></div>
+
+<script>
+let DATA = { has_db: false, exercises: [], groups: [] };
+let curGroup = 'all';
+let curEx = null;
+let compareWeeks = 2;
+let metric = 'weight';
+
+function showToast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isErr ? ' err' : '');
+  t.style.display = 'block';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => { t.style.display = 'none'; }, 3200);
+}
+
+function fmtDate(ms) {
+  if (!ms) return '—';
+  const d = new Date(ms);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function getVal(s) {
+  if (metric === 'weight') return s.top_weight;
+  if (metric === 'e1rm') return s.est_1rm;
+  if (metric === 'reps') return s.total_reps;
+  return s.volume;
+}
+
+function getUnit() {
+  return metric === 'reps' ? 'reps' : 'kg';
+}
+
+function findComparisonSession(sessions, weeksAgo) {
+  if (!sessions.length) return null;
+  if (weeksAgo >= 99 || sessions.length === 1) return sessions[0];
+  const latestMs = sessions[sessions.length - 1].date_ms;
+  const targetMs = latestMs - weeksAgo * 7 * 86400 * 1000;
+  let best = sessions[0];
+  let bestDist = Math.abs(best.date_ms - targetMs);
+  for (let i = 0; i < sessions.length - 1; i++) {
+    const dist = Math.abs(sessions[i].date_ms - targetMs);
+    if (dist <= bestDist) {
+      bestDist = dist;
+      best = sessions[i];
+    }
+  }
+  return best;
+}
+
+async function fetchAnalytics() {
+  const res = await fetch('/api/analytics');
+  DATA = await res.json();
+  applyData();
+}
+
+function applyData() {
+  const badge = document.getElementById('dbBadge');
+  if (DATA.has_db) {
+    badge.textContent = `${DATA.total_sessions || 0} sessions`;
+    badge.className = 'db-badge';
+  } else {
+    badge.textContent = 'No DB';
+    badge.className = 'db-badge empty';
+  }
+
+  // Build group pills
+  const gp = document.getElementById('groupPills');
+  const groups = ['all', ...(DATA.groups || [])];
+  gp.innerHTML = '';
+  groups.forEach(g => {
+    const d = document.createElement('div');
+    d.className = 'g-pill' + (curGroup === g ? ' active' : '');
+    d.textContent = g === 'all' ? 'All' : g;
+    d.onclick = () => { curGroup = g; applyData(); };
+    gp.appendChild(d);
+  });
+
+  const filtered = getFilteredExercises();
+  if (!curEx || !filtered.find(e => e.id === curEx.id)) {
+    curEx = filtered[0] || null;
+  }
+
+  renderSidebar();
+  renderMain();
+}
+
+function getFilteredExercises() {
+  const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+  return (DATA.exercises || []).filter(e => {
+    const matchGroup = curGroup === 'all' || (e.groups && e.groups.includes(curGroup));
+    const matchQ = !q || e.name.toLowerCase().includes(q) || (e.muscle || '').toLowerCase().includes(q);
+    return matchGroup && matchQ;
+  });
+}
+
+function renderSidebar() {
+  const el = document.getElementById('exList');
+  el.innerHTML = '';
+  const list = getFilteredExercises();
+  list.forEach(ex => {
+    const ss = ex.sessions;
+    const now = ss[ss.length - 1];
+    const then = findComparisonSession(ss, 2);
+    const useReps = now.top_weight === 0;
+    const vNow = useReps ? now.total_reps : now.top_weight;
+    const vThen = useReps ? then.total_reps : then.top_weight;
+    const diff = +(vNow - vThen).toFixed(1);
+    const u = useReps ? 'reps' : 'kg';
+
+    const div = document.createElement('div');
+    div.className = 'ex-item' + (curEx && ex.id === curEx.id ? ' active' : '');
+    div.onclick = () => {
+      curEx = ex;
+      if (now.top_weight === 0 && metric !== 'reps') metric = 'reps';
+      else if (now.top_weight > 0 && metric === 'reps') metric = 'weight';
+      renderSidebar();
+      renderMain();
+    };
+    div.innerHTML = `
+      <div class="ex-item-top">
+        <span class="ex-item-name">${ex.name}</span>
+        <span class="ex-delta ${diff < 0 ? 'down' : diff === 0 ? 'flat' : ''}">${diff >= 0 ? '+' : ''}${diff} ${u}</span>
+      </div>
+      <div class="ex-sub">${(ex.groups && ex.groups[0]) || ex.muscle} · Now ${vNow} ${u}</div>
+    `;
+    el.appendChild(div);
+  });
+}
+
+function renderMain() {
+  const main = document.getElementById('mainArea');
+  if (!DATA.has_db || !curEx) {
+    main.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-card">
+          <h2>${DATA.has_db ? 'No workout sessions logged yet' : 'Load your GymBB database'}</h2>
+          <p>${DATA.has_db
+            ? 'Log at least one workout on your BlackBerry Q5, tap Backup in GymBB, and reload gymbb_backup.db here to see your progress &amp; trends.'
+            : 'Drop your <code>gymbb_backup.db</code> file from <code>/mnt/sdcard/GymBB/</code> onto the sidebar, click <b>Load .db</b>, or preview with sample data.'}</p>
+          <div class="empty-actions">
+            <button class="btn-sm accent" onclick="pickDb()">Load gymbb_backup.db</button>
+            <button class="btn-sm" onclick="loadSample()">Preview Sample Data</button>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const ss = curEx.sessions;
+  const now = ss[ss.length - 1];
+  const then = findComparisonSession(ss, compareWeeks);
+  const vNow = getVal(now);
+  const vThen = getVal(then);
+  const diff = +(vNow - vThen).toFixed(1);
+  const pct = vThen > 0 ? Math.round((diff / vThen) * 1000) / 10 : 0;
+  const u = getUnit();
+
+  const maxTop = Math.max(...ss.map(s => s.top_weight));
+  const best1rm = Math.max(...ss.map(s => s.est_1rm));
+  const avgVol = Math.round(ss.reduce((a, s) => a + s.volume, 0) / ss.length);
+
+  let progCount = 0;
+  for (let i = 1; i < ss.length; i++) {
+    if (getVal(ss[i]) >= getVal(ss[i - 1])) progCount++;
+  }
+
+  const cmpLabel = compareWeeks === 99 ? 'FIRST SESSION' : `${compareWeeks} WEEKS AGO`;
+  const metricLabel = metric === 'weight' ? 'Top Weight (kg)'
+    : metric === 'e1rm' ? 'Estimated 1RM (kg)'
+    : metric === 'reps' ? 'Total Reps'
+    : 'Session Volume (kg)';
+
+  main.innerHTML = `
+    <div class="top-row">
+      <div>
+        <div class="ex-heading">${curEx.name}</div>
+        <div class="ex-meta">${(curEx.groups || []).join(', ') || 'Workout'} · ${curEx.muscle} · ${ss.length} logged sessions</div>
+      </div>
+      <div class="controls">
+        <div class="seg-group">
+          <button class="seg-btn ${compareWeeks===2?'active':''}" onclick="compareWeeks=2;renderMain()">vs 2w ago</button>
+          <button class="seg-btn ${compareWeeks===4?'active':''}" onclick="compareWeeks=4;renderMain()">vs 4w ago</button>
+          <button class="seg-btn ${compareWeeks===99?'active':''}" onclick="compareWeeks=99;renderMain()">vs First</button>
+        </div>
+        <div class="seg-group">
+          <button class="seg-btn ${metric==='weight'?'active':''}" onclick="metric='weight';renderMain()">Top Weight</button>
+          <button class="seg-btn ${metric==='e1rm'?'active':''}" onclick="metric='e1rm';renderMain()">Est. 1RM</button>
+          <button class="seg-btn ${metric==='volume'?'active':''}" onclick="metric='volume';renderMain()">Volume</button>
+          <button class="seg-btn ${metric==='reps'?'active':''}" onclick="metric='reps';renderMain()">Reps</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card highlight">
+        <div class="card-lbl">NOW VS ${cmpLabel}</div>
+        <div class="compare-row">
+          <span class="val-big">${vNow.toLocaleString()} ${u}</span>
+          <span class="badge-up ${diff < 0 ? 'down' : diff === 0 ? 'flat' : ''}">${diff >= 0 ? '+' : ''}${diff} ${u} (${pct >= 0 ? '+' : ''}${pct}%)</span>
+        </div>
+        <div class="card-sub">${fmtDate(then.date_ms)}: ${vThen.toLocaleString()} ${u}</div>
+      </div>
+      <div class="card">
+        <div class="card-lbl">ALL-TIME PR</div>
+        <div class="val-big">${maxTop > 0 ? maxTop + ' kg' : Math.max(...ss.map(s=>s.total_reps)) + ' reps'}</div>
+        <div class="card-sub">Best Est. 1RM: ${best1rm} kg</div>
+      </div>
+      <div class="card">
+        <div class="card-lbl">AVG SESSION VOL</div>
+        <div class="val-big">${avgVol.toLocaleString()} kg</div>
+        <div class="card-sub">Last: ${now.volume.toLocaleString()} kg</div>
+      </div>
+      <div class="card">
+        <div class="card-lbl">PROGRESSION</div>
+        <div class="val-big">${ss.length > 1 ? progCount + ' / ' + (ss.length - 1) : '1 / 1'}</div>
+        <div class="card-sub">sessions beat or matched</div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head">
+        <div class="chart-title">Evolution — ${metricLabel}</div>
+        <div class="chart-legend">Highlighted: <span>${fmtDate(then.date_ms)} (${vThen} ${u}) → ${fmtDate(now.date_ms)} (${vNow} ${u})</span></div>
+      </div>
+      <svg class="chart" id="chartSvg" viewBox="0 0 760 215"></svg>
+    </div>
+
+    <div class="table-card">
+      <div class="card-lbl" style="margin-bottom:8px;">SESSION LOG</div>
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Plan</th><th>Sets Breakdown</th><th>Top Weight</th><th>Volume</th><th>Est. 1RM</th></tr>
+        </thead>
+        <tbody>
+          ${[...ss].reverse().map(s => `
+            <tr>
+              <td><strong>${fmtDate(s.date_ms)}</strong></td>
+              <td>${s.plan_name}</td>
+              <td><span class="sets-pill">${s.sets_str}</span></td>
+              <td>${s.top_weight} kg</td>
+              <td>${s.volume.toLocaleString()} kg</td>
+              <td>${s.est_1rm} kg</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  drawChart(ss, then);
+}
+
+function drawChart(ss, then) {
+  const svg = document.getElementById('chartSvg');
+  if (!svg) return;
+  const W = 760, H = 215, padL = 48, padR = 26, padT = 22, padB = 34;
+  const vals = ss.map(getVal);
+  const minRaw = Math.min(...vals);
+  const maxRaw = Math.max(...vals);
+  const minV = minRaw === maxRaw ? Math.max(0, minRaw - 5) : minRaw * 0.88;
+  const maxV = minRaw === maxRaw ? maxRaw + 5 : maxRaw * 1.06;
+
+  const pts = ss.map((s, i) => {
+    const x = ss.length === 1 ? (padL + W - padR) / 2 : padL + (i / (ss.length - 1)) * (W - padL - padR);
+    const y = padT + (1 - (vals[i] - minV) / Math.max(1, maxV - minV)) * (H - padT - padB);
+    return { x, y, val: vals[i], s };
+  });
+
+  const linePath = pts.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
+  const areaPath = `${linePath} L ${pts[pts.length-1].x} ${H - padB} L ${pts[0].x} ${H - padB} Z`;
+  const thenIdx = Math.max(0, ss.indexOf(then));
+  const pThen = pts[thenIdx];
+  const pNow = pts[pts.length - 1];
+
+  let grid = '';
+  for (let i = 0; i <= 3; i++) {
+    const gy = padT + (i / 3) * (H - padT - padB);
+    const gv = Math.round(maxV - (i / 3) * (maxV - minV));
+    grid += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#22262C" stroke-dasharray="3 3"/>`;
+    grid += `<text x="${padL - 8}" y="${gy + 4}" text-anchor="end" fill="#6B7280" font-size="11">${gv}</text>`;
+  }
+
+  let dots = pts.map((p, i) => {
+    const isHi = (i === thenIdx || i === pts.length - 1);
+    return `
+      <circle cx="${p.x}" cy="${p.y}" r="${isHi ? 6 : 4}" fill="${isHi ? '#A8D8A8' : '#0D0F11'}" stroke="#A8D8A8" stroke-width="2.5"/>
+      <text x="${p.x}" y="${p.y - 11}" text-anchor="middle" fill="${isHi ? '#A8D8A8' : '#9CA3AF'}" font-size="11" font-weight="${isHi ? '700' : '500'}">${p.val}</text>
+      <text x="${p.x}" y="${H - 10}" text-anchor="middle" fill="${isHi ? '#E8EAED' : '#6B7280'}" font-size="11">${fmtDate(p.s.date_ms)}</text>
+    `;
+  }).join('');
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#A8D8A8" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#A8D8A8" stop-opacity="0.0"/>
+      </linearGradient>
+    </defs>
+    ${grid}
+    ${pts.length > 1 ? `<path d="${areaPath}" fill="url(#gArea)"/>` : ''}
+    ${pts.length > 1 ? `<line x1="${pThen.x}" y1="${pThen.y}" x2="${pNow.x}" y2="${pNow.y}" stroke="#A8D8A8" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
+    ${pts.length > 1 ? `<path d="${linePath}" fill="none" stroke="#A8D8A8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${dots}
+  `;
+}
+
+async function pickDb() {
+  if (window.pywebview && window.pywebview.api) {
+    const path = await window.pywebview.api.pick_db_file();
+    if (path) {
+      const res = await fetch('/api/set-db-path', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path })
+      });
+      const out = await res.json();
+      if (out.ok) {
+        DATA = out.analytics;
+        applyData();
+        showToast('Database loaded!');
+      } else {
+        showToast(out.error || 'Failed to load DB', true);
+      }
+      return;
+    }
+  }
+  document.getElementById('fileInput').click();
+}
+
+async function uploadSelectedFile(file) {
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  const res = await fetch('/api/upload-db', { method: 'POST', body: buf });
+  const out = await res.json();
+  if (out.ok) {
+    DATA = out.analytics;
+    applyData();
+    showToast('Database loaded!');
+  } else {
+    showToast(out.error || 'Invalid database file', true);
+  }
+}
+
+async function pullAdb() {
+  showToast('Pulling from Q5...');
+  const res = await fetch('/api/pull-adb', { method: 'POST' });
+  const out = await res.json();
+  if (out.ok) {
+    DATA = out.analytics;
+    applyData();
+    showToast('Pulled gymbb_backup.db from Q5!');
+  } else {
+    showToast(out.error || 'Q5 not connected over ADB', true);
+  }
+}
+
+async function loadSample() {
+  const res = await fetch('/api/load-sample', { method: 'POST' });
+  const out = await res.json();
+  if (out.ok) {
+    DATA = out.analytics;
+    applyData();
+    showToast('Sample data loaded!');
+  }
+}
+
+// Drag & Drop support
+const dz = document.getElementById('dropZone');
+document.body.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+document.body.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+document.body.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+    uploadSelectedFile(e.dataTransfer.files[0]);
+  }
+});
+
+fetchAnalytics();
+</script>
+</body>
+</html>
