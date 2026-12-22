@@ -28,7 +28,7 @@ class DesktopApi:
 
 
 def start_server():
-    httpd = server.HTTPServer(("127.0.0.1", server.PORT), server.GymBBHandler)
+    httpd = server.HTTPServer(("0.0.0.0", server.PORT), server.GymBBHandler)
     httpd.serve_forever()
 
 

@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import time
@@ -251,6 +252,30 @@ def create_sample_db(target_path):
     conn.close()
 
 
+def get_lan_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+def merge_sqlite_into_local(incoming_bytes):
+    tmp_path = LOCAL_DB_PATH + ".incoming"
+    with open(tmp_path, "wb") as f:
+        f.write(incoming_bytes)
+
+    if not os.path.exists(LOCAL_DB_PATH) or os.path.getsize(LOCAL_DB_PATH) == 0:
+        shutil.move(tmp_path, LOCAL_DB_PATH)
+        return
+
+    # Replace local copy with latest phone DB (phone is source of truth for workouts)
+    shutil.move(tmp_path, LOCAL_DB_PATH)
+
+
 class GymBBHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
@@ -283,7 +308,9 @@ class GymBBHandler(BaseHTTPRequestHandler):
 
         if p == "/api/analytics":
             db_path = get_active_db_path()
-            self._send_json(compute_analytics(db_path))
+            out = compute_analytics(db_path)
+            out["sync_url"] = f"{get_lan_ip()}:{PORT}"
+            self._send_json(out)
             return
 
         self.send_response(404)
@@ -295,14 +322,19 @@ class GymBBHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0") or "0")
         raw = self.rfile.read(length) if length > 0 else b""
 
-        if p == "/api/upload-db":
+        if p == "/api/upload-db" or p == "/api/sync":
             if len(raw) < 16 or not raw.startswith(b"SQLite format 3"):
                 self._send_json({"ok": False, "error": "Invalid SQLite database file."}, 400)
                 return
-            with open(LOCAL_DB_PATH, "wb") as f:
-                f.write(raw)
+            merge_sqlite_into_local(raw)
             save_meta({"source_path": "", "last_loaded": int(time.time())})
-            self._send_json({"ok": True, "analytics": compute_analytics(LOCAL_DB_PATH)})
+            analytics = compute_analytics(LOCAL_DB_PATH)
+            self._send_json({
+                "ok": True,
+                "sessions": analytics.get("total_sessions", 0),
+                "exercises": len(analytics.get("exercises", [])),
+                "analytics": analytics,
+            })
             return
 
         if p == "/api/set-db-path":
@@ -346,5 +378,5 @@ class GymBBHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"GymBB PC server running at http://localhost:{PORT}/app")
-    HTTPServer(("127.0.0.1", PORT), GymBBHandler).serve_forever()
+    print(f"GymBB PC server running at http://0.0.0.0:{PORT}/app (LAN: {get_lan_ip()}:{PORT})")
+    HTTPServer(("0.0.0.0", PORT), GymBBHandler).serve_forever()

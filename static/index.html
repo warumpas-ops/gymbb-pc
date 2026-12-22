@@ -236,8 +236,8 @@
     <div class="ex-list" id="exList"></div>
 
     <div class="sync-box" id="dropZone">
-      <div class="sync-title">Sync gymbb_backup.db</div>
-      <div class="sync-sub">Drag &amp; drop <code>gymbb_backup.db</code> here, load from disk, or pull from Q5 via USB/ADB.</div>
+      <div class="sync-title">Sync with Q5</div>
+      <div class="sync-sub" id="syncAddrText">Wi-Fi sync: <code>127.0.0.1:8766</code><br>Or drop <code>gymbb_backup.db</code> here.</div>
       <div class="sync-btns">
         <button class="btn-sm accent" onclick="pickDb()">Load .db</button>
         <button class="btn-sm" onclick="pullAdb()">Pull Q5</button>
@@ -309,6 +309,12 @@ async function fetchAnalytics() {
 
 function applyData() {
   const badge = document.getElementById('dbBadge');
+  if (DATA.sync_url) {
+    const addrEl = document.getElementById('syncAddrText');
+    if (addrEl) {
+      addrEl.innerHTML = `Phone sync: <code>${DATA.sync_url}</code><br>Or drop <code>gymbb_backup.db</code> here.`;
+    }
+  }
   if (DATA.has_db) {
     badge.textContent = `${DATA.total_sessions || 0} sessions`;
     badge.className = 'db-badge';
